@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>버블 정렬 체험하기</title>
+<style>
+  :root{
+    --teal:#0B7285; --teal-d:#08515f; --teal-l:#E1EEF1;
+    --amber:#E8A317; --amber-d:#9A6A00; --amber-l:#FCEFD3;
+    --green:#2F9E44; --green-l:#E7F5EA; --green-d:#1B5E2B;
+    --red:#C92A2A; --red-l:#FBEAEA;
+    --ink:#222; --muted:#5E5E5E; --line:#DEE2E6; --card:#F1F3F5;
+    --bg:#FBFCFD;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:"맑은 고딕","Malgun Gothic",system-ui,sans-serif;
+    background:var(--bg); color:var(--ink);
+    min-height:100vh; padding:20px 16px 48px;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  .wrap{width:100%; max-width:860px}
+
+  header{margin:8px 0 4px}
+  .eyebrow{
+    display:inline-block; font-size:13px; font-weight:700; color:var(--teal);
+    border:1.5px solid var(--teal); border-radius:6px; padding:3px 10px; letter-spacing:1px;
+  }
+  h1{font-size:30px; font-weight:800; color:var(--teal); margin:10px 0 4px; line-height:1.2}
+  .sub{font-size:15px; color:var(--muted); line-height:1.6}
+
+  /* status bar */
+  .status{
+    display:flex; flex-wrap:wrap; gap:10px; align-items:center;
+    margin:20px 0 8px; font-size:14px;
+  }
+  .chip{
+    background:var(--card); border:1px solid var(--line); border-radius:999px;
+    padding:6px 14px; font-weight:700;
+  }
+  .chip b{color:var(--teal)}
+
+  /* tile row */
+  .stage{
+    background:#fff; border:1px solid var(--line); border-radius:16px;
+    padding:34px 18px 28px; margin:10px 0 6px;
+    box-shadow:0 2px 10px rgba(0,0,0,.04);
+    overflow:hidden;
+  }
+  .row{
+    display:flex; gap:12px; justify-content:center; align-items:flex-end;
+    min-height:108px; flex-wrap:nowrap;
+  }
+  .tile{
+    width:74px; height:90px; border-radius:14px;
+    background:var(--card); border:2px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    font-size:34px; font-weight:800; color:var(--ink);
+    transition:transform .42s cubic-bezier(.34,1.3,.5,1), background .25s, border-color .25s, color .25s, box-shadow .25s;
+    position:relative; flex:0 0 auto;
+  }
+  .tile.active{
+    background:var(--amber); border-color:var(--amber-d); color:#fff;
+    box-shadow:0 6px 16px rgba(232,163,23,.4);
+    transform:translateY(-10px);
+  }
+  .tile.locked{
+    background:var(--green-l); border-color:#A3D9B1; color:var(--green-d);
+  }
+  .tile.bubble{ animation:bubbleUp .7s ease; }
+  @keyframes bubbleUp{
+    0%{transform:translateY(0)}
+    40%{transform:translateY(-22px) scale(1.08)}
+    100%{transform:translateY(0)}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .tile,.tile.active{transition:none}
+    .tile.bubble{animation:none}
+  }
+
+  /* question + verdict */
+  .question{
+    text-align:center; font-size:19px; font-weight:700; margin:18px 0 4px;
+    min-height:30px;
+  }
+  .question .hl{color:var(--amber-d)}
+  .verdict{
+    text-align:center; font-size:16px; font-weight:700; min-height:26px;
+    margin:6px 0 2px; opacity:0; transition:opacity .2s;
+  }
+  .verdict.show{opacity:1}
+  .verdict.ok{color:var(--green)}
+  .verdict.no{color:var(--red)}
+
+  /* buttons */
+  .controls{display:flex; gap:14px; justify-content:center; margin:14px 0 4px; flex-wrap:wrap}
+  button{
+    font-family:inherit; font-size:18px; font-weight:800; cursor:pointer;
+    border:none; border-radius:12px; padding:16px 26px; min-width:160px;
+    transition:transform .1s, filter .15s, opacity .15s;
+  }
+  button:active{transform:translateY(2px)}
+  button:disabled{opacity:.4; cursor:not-allowed}
+  .btn-swap{background:var(--amber); color:#fff}
+  .btn-keep{background:var(--teal); color:#fff}
+  .btn-swap:hover:not(:disabled),.btn-keep:hover:not(:disabled){filter:brightness(1.07)}
+  .btn-next{
+    background:#fff; color:var(--teal); border:2px solid var(--teal);
+    font-size:16px; min-width:auto; padding:12px 24px;
+  }
+  .btn-reset{
+    background:transparent; color:var(--muted); border:1px solid var(--line);
+    font-size:14px; font-weight:700; min-width:auto; padding:10px 18px;
+  }
+  .hint{text-align:center; color:var(--muted); font-size:13px; margin-top:12px; line-height:1.6}
+  button:focus-visible{outline:3px solid var(--amber); outline-offset:2px}
+
+  /* finish banner */
+  .done-banner{
+    text-align:center; background:var(--green-l); border:1.5px solid #A3D9B1;
+    border-radius:14px; padding:20px; margin-top:8px;
+  }
+  .done-banner h2{color:var(--green-d); font-size:24px; margin-bottom:6px}
+  .done-banner p{color:var(--green-d); font-size:15px}
+  .hidden{display:none}
+
+  .legend{display:flex; gap:18px; justify-content:center; flex-wrap:wrap; margin-top:14px; font-size:13px; color:var(--muted)}
+  .legend span{display:inline-flex; align-items:center; gap:6px}
+  .dot{width:14px; height:14px; border-radius:4px; display:inline-block}
+  .dot.a{background:var(--amber)} .dot.g{background:var(--green-l); border:1px solid #A3D9B1}
+
+  @media (max-width:560px){
+    h1{font-size:24px}
+    .tile{width:56px; height:70px; font-size:26px}
+    .row{gap:8px}
+    button{min-width:130px; font-size:16px; padding:14px 18px}
+    .question{font-size:17px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="eyebrow">버블 정렬 체험</span>
+    <h1>내가 직접 정렬해 보기</h1>
+    <p class="sub">노란 두 칸을 비교해서, <b>바꿀지 그대로 둘지</b> 직접 골라보세요.<br>왼쪽이 더 크면 바꾸고, 작으면 그대로!</p>
+  </header>
+
+  <div class="status">
+    <span class="chip">바퀴 <b id="passNum">1</b></span>
+    <span class="chip">비교 <b id="cmpCount">0</b>번</span>
+    <span class="chip">바꾼 횟수 <b id="swapCount">0</b></span>
+  </div>
+
+  <div class="stage">
+    <div class="row" id="row"></div>
+  </div>
+
+  <div class="question" id="question"></div>
+  <div class="verdict" id="verdict"></div>
+
+  <div class="controls" id="decideControls">
+    <button class="btn-swap" id="btnSwap">↔ 바꾸기</button>
+    <button class="btn-keep" id="btnKeep">✓ 그대로 두기</button>
+  </div>
+  <div class="controls hidden" id="nextControls">
+    <button class="btn-next" id="btnNext">다음 비교 →</button>
+  </div>
+
+  <div class="done-banner hidden" id="doneBanner">
+    <h2>정렬 완성! 🫧</h2>
+    <p id="doneText"></p>
+  </div>
+
+  <div class="legend">
+    <span><span class="dot a"></span> 지금 비교하는 두 칸</span>
+    <span><span class="dot g"></span> 제자리를 찾은 수</span>
+  </div>
+
+  <div class="controls" style="margin-top:18px">
+    <button class="btn-reset" id="btnReset">새 숫자로 다시 하기</button>
+  </div>
+
+  <p class="hint">큰 수가 거품처럼 한 칸씩 오른쪽 끝으로 떠오르는 걸 지켜보세요.</p>
+</div>
+
+<script>
+(function(){
+  const rowEl = document.getElementById('row');
+  const qEl = document.getElementById('question');
+  const vEl = document.getElementById('verdict');
+  const passNumEl = document.getElementById('passNum');
+  const cmpCountEl = document.getElementById('cmpCount');
+  const swapCountEl = document.getElementById('swapCount');
+  const decideControls = document.getElementById('decideControls');
+  const nextControls = document.getElementById('nextControls');
+  const doneBanner = document.getElementById('doneBanner');
+  const doneText = document.getElementById('doneText');
+  const btnSwap = document.getElementById('btnSwap');
+  const btnKeep = document.getElementById('btnKeep');
+  const btnNext = document.getElementById('btnNext');
+  const btnReset = document.getElementById('btnReset');
+
+  let arr, n, i, pass, sortedFrom, cmpCount, swapCount, awaitingNext;
+  let tiles = [];
+
+  function randomArray(){
+    // 5 distinct single/double-digit numbers, shuffled, not already sorted
+    let a;
+    do {
+      const pool = [];
+      while(pool.length < 5){
+        const v = Math.floor(Math.random()*15)+1;
+        if(!pool.includes(v)) pool.push(v);
+      }
+      a = pool;
+    } while (isSorted(a));
+    return a;
+  }
+  function isSorted(a){
+    for(let k=0;k<a.length-1;k++) if(a[k]>a[k+1]) return false;
+    return true;
+  }
+
+  function buildTiles(){
+    rowEl.innerHTML='';
+    tiles = arr.map(v=>{
+      const t = document.createElement('div');
+      t.className='tile';
+      t.textContent=v;
+      rowEl.appendChild(t);
+      return t;
+    });
+  }
+
+  function render(){
+    tiles.forEach((t,idx)=>{
+      t.className='tile';
+      t.textContent=arr[idx];
+      if(idx>=sortedFrom) t.classList.add('locked');
+      if(idx===i || idx===i+1) { t.classList.remove('locked'); t.classList.add('active'); }
+    });
+  }
+
+  function askQuestion(){
+    const left = arr[i], right = arr[i+1];
+    qEl.innerHTML = `<span class="hl">${left}</span> 와 <span class="hl">${right}</span> 중 누가 더 클까요? 어떻게 할까요?`;
+    vEl.className='verdict';
+    vEl.textContent='';
+    decideControls.classList.remove('hidden');
+    nextControls.classList.add('hidden');
+    btnSwap.disabled=false; btnKeep.disabled=false;
+    awaitingNext=false;
+  }
+
+  function decide(wantSwap){
+    if(awaitingNext) return;
+    const left = arr[i], right = arr[i+1];
+    const shouldSwap = left > right;
+    cmpCount++; cmpCountEl.textContent=cmpCount;
+    btnSwap.disabled=true; btnKeep.disabled=true;
+
+    const correct = (wantSwap === shouldSwap);
+    if(shouldSwap){
+      // perform swap visually then in data
+      [arr[i],arr[i+1]]=[arr[i+1],arr[i]];
+      swapCount++; swapCountEl.textContent=swapCount;
+    }
+    render();
+
+    vEl.classList.add('show');
+    if(correct){
+      vEl.classList.add('ok');
+      vEl.textContent = shouldSwap
+        ? `맞아요! ${left} > ${right} 이라 바꿨어요 ✓`
+        : `맞아요! ${left} < ${right} 이라 그대로 둬요 ✓`;
+    } else {
+      vEl.classList.add('no');
+      vEl.textContent = shouldSwap
+        ? `${left} 가 ${right} 보다 커요. 바꾸는 게 맞아서 바꿨어요!`
+        : `${left} 가 ${right} 보다 작아요. 그대로 두는 게 맞아요!`;
+    }
+
+    decideControls.classList.add('hidden');
+    nextControls.classList.remove('hidden');
+    awaitingNext=true;
+    btnNext.focus();
+  }
+
+  function next(){
+    i++;
+    if(i >= sortedFrom - 1){
+      // pass finished: largest of this pass is now locked at sortedFrom-1
+      sortedFrom--;
+      // lock + bubble animation on the newly settled tile
+      render();
+      const settled = tiles[sortedFrom];
+      if(settled){ settled.classList.add('bubble'); }
+      if(sortedFrom <= 1){
+        // fully sorted
+        finish();
+        return;
+      }
+      pass++; passNumEl.textContent=pass;
+      i=0;
+      // brief pause feel handled by user clicking; just ask next
+      setTimeout(()=>{ render(); askQuestion(); }, 150);
+      return;
+    }
+    render();
+    askQuestion();
+  }
+
+  function finish(){
+    tiles.forEach(t=>{ t.className='tile locked'; });
+    decideControls.classList.add('hidden');
+    nextControls.classList.add('hidden');
+    qEl.textContent='';
+    vEl.className='verdict';
+    doneBanner.classList.remove('hidden');
+    doneText.textContent = `비교 ${cmpCount}번, 자리 바꾸기 ${swapCount}번 만에 [${arr.join(', ')}] 으로 줄을 세웠어요!`;
+  }
+
+  function start(){
+    arr = randomArray();
+    n = arr.length;
+    i = 0; pass = 1; sortedFrom = n;
+    cmpCount = 0; swapCount = 0; awaitingNext=false;
+    passNumEl.textContent=pass;
+    cmpCountEl.textContent=0;
+    swapCountEl.textContent=0;
+    doneBanner.classList.add('hidden');
+    buildTiles();
+    render();
+    askQuestion();
+  }
+
+  btnSwap.addEventListener('click', ()=>decide(true));
+  btnKeep.addEventListener('click', ()=>decide(false));
+  btnNext.addEventListener('click', next);
+  btnReset.addEventListener('click', start);
+
+  start();
+})();
+</script>
+</body>
+</html>
